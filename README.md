@@ -199,7 +199,7 @@ The FastAPI application is created in `src/api/app.py` and started through the r
 |---|---|---|
 | GET / HEAD | `/health` | Backend and MCP health information |
 | POST | `/chat` | Chat request |
-| POST | `/chat-stream` | Server-sent event chat response |
+| POST | `/chat-stream` | SSE carrying a completed chat response followed by sentence-level audio events; not token-level LLM streaming |
 | POST | `/tts` | Generate speech from text |
 | POST | `/transcribe` | Transcribe audio using Groq Whisper |
 | GET | `/briefing` | Owner-authenticated daily briefing |

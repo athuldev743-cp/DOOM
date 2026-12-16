@@ -54,6 +54,22 @@ def _vector_literal(values) -> str:
     return "[" + ",".join(f"{float(v):.8f}" for v in values) + "]"
 
 
+def _source_identifier(filepath: str | Path, root: str | Path | None = None) -> str:
+    """Return a stable, non-absolute source key for document storage.
+
+    Paths inside the document root retain their relative directory structure,
+    so two files named resume.pdf in different folders cannot overwrite each
+    other. External paths receive a deterministic hashed namespace.
+    """
+    path = Path(filepath).resolve()
+    source_root = Path(root or DOCS_PATH).resolve()
+    try:
+        return path.relative_to(source_root).as_posix()
+    except ValueError:
+        digest = hashlib.sha256(path.as_posix().encode("utf-8")).hexdigest()[:12]
+        return f"external/{digest}/{path.name}"
+
+
 def _ingest_content(filename: str, content: str) -> str:
     if not RAG_AVAILABLE:
         return "RAG unavailable: FastEmbed or PostgreSQL dependencies are missing."
@@ -104,7 +120,7 @@ def ingest_pdf(filepath: str) -> str:
     try:
         with pymupdf.open(path) as doc:
             content = "\n".join(page.get_text() for page in doc)
-        return _ingest_content(path.name, content)
+        return _ingest_content(_source_identifier(path), content)
     except Exception as exc:
         return f"PDF ingestion error: {type(exc).__name__}: {exc}"
 
@@ -115,7 +131,7 @@ def ingest_text(filepath: str) -> str:
         return "Invalid text or Markdown file path."
     try:
         content = path.read_text(encoding="utf-8", errors="replace")
-        return _ingest_content(path.name, content)
+        return _ingest_content(_source_identifier(path), content)
     except Exception as exc:
         return f"Document ingestion error: {type(exc).__name__}: {exc}"
 

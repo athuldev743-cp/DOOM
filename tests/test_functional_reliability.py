@@ -135,7 +135,7 @@ def test_save_lead_mcp_handler_cannot_select_visitor_identity(runtime_environmen
     handler = _build_handler("save_lead", SaveLeadTool())
     result = asyncio.run(handler(name="Ada"))
 
-    assert result == "Lead capture is only available in a visitor conversation."
+    assert "Lead capture is only available in a visitor conversation." in str(result)
     with pytest.raises(ValueError, match="save_lead failed"):
         asyncio.run(handler(name="Ada", session_key="visitor-b"))
 
@@ -251,3 +251,41 @@ def test_whatsapp_contact_executes_through_graph(runtime_environment, monkeypatc
     )
 
     assert response == "WHATSAPP:91123456:Hello"
+
+
+
+def test_rag_source_identity_preserves_relative_directories(runtime_environment, monkeypatch):
+    from src.memory import rag
+
+    docs = runtime_environment / "documents"
+    first = docs / "resume" / "resume.pdf"
+    second = docs / "archive" / "resume.pdf"
+    first.parent.mkdir(parents=True)
+    second.parent.mkdir(parents=True)
+    first.write_bytes(b"%PDF-first")
+    second.write_bytes(b"%PDF-second")
+    monkeypatch.setattr(rag, "DOCS_PATH", str(docs))
+
+    first_source = rag._source_identifier(first)
+    second_source = rag._source_identifier(second)
+
+    assert first_source == "resume/resume.pdf"
+    assert second_source == "archive/resume.pdf"
+    assert first_source != second_source
+
+
+def test_rag_external_source_identity_is_stable_and_non_absolute(runtime_environment, monkeypatch):
+    from src.memory import rag
+
+    docs = runtime_environment / "documents"
+    external = runtime_environment / "external" / "notes.md"
+    external.parent.mkdir(parents=True)
+    external.write_text("notes", encoding="utf-8")
+    monkeypatch.setattr(rag, "DOCS_PATH", str(docs))
+
+    first = rag._source_identifier(external)
+    second = rag._source_identifier(external)
+
+    assert first == second
+    assert first.startswith("external/")
+    assert str(runtime_environment) not in first

@@ -32,6 +32,7 @@ The retry loop activates the Pydantic args_schema / parse_args
 validation that was introduced during the Pydantic migration.
 """
 
+import asyncio
 from typing import Optional
 
 from langgraph.graph import StateGraph, START, END
@@ -285,6 +286,14 @@ async def validate_args_node(state: AgentState) -> dict:
             "validation_error": "Tool execution is disabled during evaluation."
         }
 
+    # A visitor identity is trusted server-side context, never model input.
+    # Visitors may capture a lead but must not access owner tools.
+    is_visitor = bool(state.tool_context.get("visitor_session_key"))
+    if is_visitor and state.tool_name != "save_lead":
+        return {
+            "validation_error": "Visitors may only use the save_lead tool."
+        }
+
     tool = get_tool(state.tool_name)
 
     if not tool:
@@ -393,17 +402,22 @@ async def call_tool_node(state: AgentState) -> dict:
         }
 
     try:
-        if state.tool_name == "save_lead":
-            session_key = state.tool_context.get("visitor_session_key")
-            if not session_key:
-                raise ValueError("save_lead requires a visitor session")
+        def execute_tool():
+            if state.tool_name == "save_lead":
+                session_key = state.tool_context.get("visitor_session_key")
+                if not session_key:
+                    raise ValueError("save_lead requires a visitor session")
 
-            from src.tools.visitor_tool import visitor_lead_context
+                from src.tools.visitor_tool import visitor_lead_context
 
-            with visitor_lead_context(session_key):
-                result = tool.run(**(state.validated_args or {}))
-        else:
-            result = tool.run(**(state.validated_args or {}))
+                with visitor_lead_context(session_key):
+                    return tool.run(**(state.validated_args or {}))
+
+            return tool.run(**(state.validated_args or {}))
+
+        # Tool implementations use synchronous SDKs and database calls.
+        # Keep those blocking operations off the async event loop.
+        result = await asyncio.to_thread(execute_tool)
 
         if isinstance(result, ToolResult):
             wire = result.to_wire()
