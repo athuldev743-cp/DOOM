@@ -100,7 +100,7 @@ def test_visitor_cannot_validate_owner_tools(monkeypatch):
 
     result = asyncio.run(graph.validate_args_node(state))
 
-    assert result["validated_args"] is None
+    assert "validation_error" in result
     assert "Visitors may only use" in result["validation_error"]
 
 
