@@ -77,6 +77,11 @@ async def chat_stream(
     request: ChatRequest,
     identity: Identity = Depends(get_current_identity),
 ):
+    """Emit the completed chat response and then sentence-level audio events.
+
+    This is an SSE response, but the agent currently completes its LangGraph
+    invocation before the first text event; it is not token-level LLM streaming.
+    """
     async def generate():
         if not identity.is_owner:
             text_response = await _visitor_agent(identity).chat(request.message)
