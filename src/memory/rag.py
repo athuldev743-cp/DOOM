@@ -120,7 +120,7 @@ def ingest_pdf(filepath: str) -> str:
     try:
         with pymupdf.open(path) as doc:
             content = "\n".join(page.get_text() for page in doc)
-        return _ingest_content(path.name, content)
+        return _ingest_content(_source_identifier(path), content)
     except Exception as exc:
         return f"PDF ingestion error: {type(exc).__name__}: {exc}"
 
