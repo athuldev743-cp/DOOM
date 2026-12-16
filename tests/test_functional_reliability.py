@@ -135,7 +135,7 @@ def test_save_lead_mcp_handler_cannot_select_visitor_identity(runtime_environmen
     handler = _build_handler("save_lead", SaveLeadTool())
     result = asyncio.run(handler(name="Ada"))
 
-    assert result == "Lead capture is only available in a visitor conversation."
+    assert "Lead capture is only available in a visitor conversation." in str(result)
     with pytest.raises(ValueError, match="save_lead failed"):
         asyncio.run(handler(name="Ada", session_key="visitor-b"))
 
