@@ -13,14 +13,14 @@
       "category": "AI & LLM Engineering",
       "items": [
         "LLM Agents & Tool-Calling Architectures",
-        "ReAct-Style Agent Orchestration",
+        "LangGraph",
         "RAG (Retrieval-Augmented Generation)",
-        "Semantic Search",
-        "Vector DBs (ChromaDB)",
-        "SentenceTransformers",
+        "PostgreSQL pgvector & Full-Text Search",
+        "FastEmbed",
+        "Cross-Encoder Reranking",
         "Multi-Provider LLM Fallback",
-        "Agent Frameworks (LangChain-familiar)",
-        "Prompt Engineering"
+        "Prompt Engineering",
+        "LLM Evaluation"
       ]
     },
     {
@@ -87,38 +87,31 @@
       "bullets": [
         "Architected production-grade FastAPI REST APIs for e-commerce inventory and order processing, supporting concurrent user sessions with async, non-blocking read/write database operations.",
         "Built vector-based semantic search pipelines that cut manual data-retrieval effort for internal queries by replacing keyword lookup with embedding-based matching.",
-        "Improved system reliability under high-traffic load through async database architecture redesign and connection-level optimizations."
+        "Improved system reliability under high-traffic load through async database architecture redesign and connection-level optimizations.",
+        "Independent project — Neolix, B2B Sales Outreach Automation: Built a 9-day, three-channel (email, WhatsApp and SMS) outreach cadence engine with AI copywriting via Groq Llama 3.3 and Gmail OAuth 2.0 integration; reduced median API latency from 2,700 ms to 920 ms through asyncpg connection pooling and Locust-guided optimization.",
+        "Independent project — Ekabhumi, E-Commerce Platform: Implemented Google OAuth 2.0 authentication with JWT sessions and a three-layer Razorpay payment verification flow using HMAC-SHA256, server-side verification and separately keyed webhooks, with idempotent order processing."
       ]
     }
   ],
   "projects": [
     {
+      "name": "FitApp — Multi-Agent Workout & Nutrition Coach",
+      "date": "2026",
+      "url": "https://github.com/athuldev743-cp/fitness-nutrition-coach-api",
+      "bullets": [
+        "Architected a FastAPI and LangGraph multi-agent backend that routes requests to independent Fitness and Nutrition agents through validated Pydantic contracts, with deterministic routing and result aggregation.",
+        "Built a citation-enforcing nutrition RAG pipeline using PostgreSQL, pgvector, full-text search and Reciprocal Rank Fusion, with optional cross-encoder reranking, evidence validation and retry.",
+        "Implemented deterministic workout generation, progression and safety workflows; achieved 90/90 workout-constraint tests, 14/14 progression tests and 35/35 safety tests."
+      ]
+    },
+    {
       "name": "DOOM — Autonomous AI Assistant",
       "date": "Nov 2025",
-      "url": "https://doom-1a9d9743.fastapicloud.dev",
+      "url": "https://github.com/athuldev743-cp/DOOM",
       "bullets": [
-        "Architected a ReAct-style agent orchestrating 26 registered tools for job discovery, email, WhatsApp, contacts, RAG, and automation, under strict tool-calling protocols with hallucination guardrails.",
-        "Achieved zero-downtime AI availability via a 4-provider, 14-model fallback chain (Gemini → OpenAI → Groq → OpenRouter), cleanly handling rate limits and provider outages.",
-        "Built a ChromaDB + SentenceTransformers RAG pipeline with overlap-aware chunking and deduplication; automated job-discovery and lead enrichment across Naukri, LinkedIn, Snov.io, and Gmail API."
-      ]
-    },
-    {
-      "name": "Neolix — B2B Sales Outreach Automation",
-      "date": "Feb 2026",
-      "url": "https://neolix-sage.vercel.app",
-      "bullets": [
-        "Built a 9-day, 3-channel (Email/WhatsApp/SMS) outreach cadence engine with AI copywriting via Groq Llama 3.3, dynamically routed by cost-latency tradeoff, plus Gmail API (OAuth 2.0) integration.",
-        "Cut median API latency 66% (2700ms → 920ms) by diagnosing connection-limit bottlenecks via Locust load testing and implementing asyncpg connection pooling; verified sub-millisecond GIN-indexed search over 1M+ profiles.",
-        "Resolved a cross-database bug where a query referenced a non-existent PostgreSQL table, replacing it with a correctly aligned MongoDB-backed lookup."
-      ]
-    },
-    {
-      "name": "Ekabhumi — End-to-End E-Commerce Platform",
-      "date": "Jul 2025",
-      "url": "https://ekabhumih.in",
-      "bullets": [
-        "Designed a three-layer payment verification system (client HMAC-SHA256, server-side Razorpay cross-check, separately-keyed webhooks) with idempotent processing to prevent duplicate order fulfillment.",
-        "Built Google OAuth 2.0 authentication issuing self-signed JWTs with server-side role assignment and silent token refresh."
+        "Architected a LangGraph-based personal AI assistant orchestrating 26 registered tools for job discovery, email, WhatsApp, contacts, RAG and automation, with validated tool arguments and authorization checks.",
+        "Implemented a multi-provider LLM fallback chain and reliability controls to handle provider failures, rate limits and timeouts.",
+        "Built a PostgreSQL-backed knowledge retrieval pipeline combining pgvector semantic search and PostgreSQL full-text search, with Reciprocal Rank Fusion and reranking; exposed existing tools through an authenticated MCP Streamable HTTP adapter."
       ]
     }
   ],
