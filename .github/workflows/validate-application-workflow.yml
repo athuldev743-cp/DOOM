@@ -37,7 +37,7 @@ jobs:
             src/scripts/scan_jobs.py \
             src/tools/email_tool.py \
             src/tools/jobs_tool.py \
-            src/tools/jsearch_client.py \
+            src/tools/free_job_sources.py \
             src/tools/resume_builder.py \
             src/tools/registry.py
       - name: Validate master resume and PDF generation
