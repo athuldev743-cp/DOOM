@@ -41,7 +41,7 @@ def _clean_text(value: Any) -> str:
 
 def _is_target_role(title: str, description: str) -> bool:
     haystack = f"{title} {description}".lower()
-    return any(term in haystack for term in PRIORITY_TERMS)
+    return any(re.search(r"\\b" + re.escape(term) + r"\\b", haystack) for term in PRIORITY_TERMS)
 
 
 def _is_entry_level(title: str, description: str) -> bool:
@@ -141,7 +141,7 @@ def fetch_jobs_by_market(markets: list[tuple[str, str]] | None = None) -> dict[s
         errors.append(f"Arbeitnow: {exc}")
 
     try:
-        response = session.get(REMOTIVE_URL, params={"limit": 1000}, timeout=REQUEST_TIMEOUT)
+        response = session.get(REMOTIVE_URL, timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
         for raw in _extract_remotive_jobs(response.json()):
             normalized = _normalize_remotive(raw)
