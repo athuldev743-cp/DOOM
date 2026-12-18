@@ -100,6 +100,36 @@ def get_locations(p: ProfileManager) -> list:
     return [loc.strip() for loc in raw.split(',') if loc.strip()]
 
 
+def _filter_and_rank_job_matches(matches: list, query: str, limit: int) -> list:
+    """Filter explicit keyword searches, ranking matches by keyword overlap then scan score."""
+    stop_words = {
+        "a", "an", "and", "are", "at", "be", "by", "for", "from", "in",
+        "is", "me", "my", "of", "on", "or", "the", "to", "with",
+    }
+    terms = {
+        token for token in re.findall(r"[a-z0-9+#.]+", (query or "").lower())
+        if len(token) > 1 and token not in stop_words
+    }
+
+    if not terms:
+        return sorted(matches, key=lambda item: item.score or 0, reverse=True)[:limit]
+
+    ranked = []
+    for match in matches:
+        searchable = " ".join((
+            match.title or "",
+            match.company or "",
+            match.description or "",
+        )).lower()
+        words = set(re.findall(r"[a-z0-9+#.]+", searchable))
+        overlap = len(terms.intersection(words))
+        if overlap:
+            ranked.append((overlap, match.score or 0, match))
+
+    ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    return [item[2] for item in ranked[:limit]]
+
+
 class JobSearchTool(BaseTool):
     name = "job_search"
     description = "Show the next 20 highest-scoring entry-level AI, automation and Python backend jobs from the international daily scan."
@@ -116,15 +146,19 @@ class JobSearchTool(BaseTool):
         try:
             db = SessionLocal()
             try:
-                pool_matches = (
+                # The scanner caps the active pool at 50 rows. Load the recent
+                # pool first, then filter before applying the requested result limit.
+                available_matches = (
                     db.query(DailyJobMatch)
                     .filter(
                         DailyJobMatch.applied.is_(False),
                         DailyJobMatch.found_at >= datetime.utcnow() - timedelta(days=14),
                     )
                     .order_by(DailyJobMatch.score.desc())
-                    .limit(limit)
                     .all()
+                )
+                pool_matches = _filter_and_rank_job_matches(
+                    available_matches, query, max(1, min(int(limit), 50))
                 )
 
                 if not pool_matches:
