@@ -41,7 +41,7 @@ def _clean_text(value: Any) -> str:
 
 def _is_target_role(title: str, description: str) -> bool:
     haystack = f"{title} {description}".lower()
-    return any(re.search(r"\b" + re.escape(term) + r"\\b", haystack) for term in PRIORITY_TERMS)
+    return any(re.search(r"\b" + re.escape(term) + r"\b", haystack) for term in PRIORITY_TERMS)
 
 
 def _is_entry_level(title: str, description: str) -> bool:
