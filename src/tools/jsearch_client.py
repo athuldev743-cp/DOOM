@@ -38,6 +38,7 @@ def build_combined_query(location: str = "") -> str:
     roles_clause = " OR ".join(PRIORITY_ROLES)
     return f"{roles_clause} {location}".strip()
 
+
 def detect_platform_from_publisher(publisher: str) -> str:
     publisher_lower = (publisher or "").lower()
     for key, platform in PUBLISHER_PLATFORM_MAP.items():
@@ -70,15 +71,41 @@ def get_usage() -> dict:
     return {"used": used, "cap": MONTHLY_CALL_CAP, "remaining": max(0, MONTHLY_CALL_CAP - used)}
 
 
-def search_jobs(query: str, num_pages: int = 1, date_posted: str = "all", country: str = "in") -> Optional[list]:
-    """Calls JSearch's /search-v2 endpoint. Returns normalized job dicts, or
-    None if the key is missing, quota guard trips, or the call fails.
+def _extract_raw_jobs(payload: dict) -> tuple[list, Optional[str]]:
+    """Accept both documented JSearch response envelopes.
 
-    NOTE: response field names below are copied from JSearch's v1 /search
-    docs. If v2 renames fields, the raw job.get(...) calls will just come
-    back empty/None and get filtered out silently below — run the raw-dump
-    diagnostic after this change to confirm field names still match before
-    trusting real results.
+    /search-v2 commonly returns data={jobs: [...], cursor: ...}; some
+    responses/versions return data=[...]. Reject unknown shapes instead
+    of silently reporting a successful zero-result scan.
+    """
+    if not isinstance(payload, dict):
+        raise ValueError("JSearch response must be a JSON object")
+
+    if str(payload.get("status", "")).upper() == "ERROR":
+        error = payload.get("error") or {}
+        raise ValueError(f"JSearch API error: {error.get('message') or error}")
+
+    data = payload.get("data")
+    if isinstance(data, dict):
+        jobs = data.get("jobs")
+        cursor = data.get("cursor")
+    elif isinstance(data, list):
+        jobs = data
+        cursor = payload.get("cursor")
+    else:
+        raise ValueError(f"Unexpected JSearch data shape: {type(data).__name__}")
+
+    if jobs is None:
+        jobs = []
+    if not isinstance(jobs, list):
+        raise ValueError("JSearch jobs field is not a list")
+    return jobs, cursor
+
+
+def search_jobs(query: str, num_pages: int = 1, date_posted: str = "all", country: str = "in") -> Optional[list]:
+    """Fetch and normalize jobs from JSearch. Returns None on configuration,
+    quota, HTTP, API, or response-shape errors; an empty list means a valid
+    response contained no jobs.
     """
     api_key = os.getenv("RAPIDAPI_KEY")
     if not api_key:
@@ -91,7 +118,11 @@ def search_jobs(query: str, num_pages: int = 1, date_posted: str = "all", countr
         print(f"[JSearch] Quota guard tripped ({used}/{MONTHLY_CALL_CAP}) — skipping call.")
         return None
 
-    headers = {"x-rapidapi-key": api_key, "x-rapidapi-host": JSEARCH_HOST, "Content-Type": "application/json"}
+    headers = {
+        "x-rapidapi-key": api_key,
+        "x-rapidapi-host": JSEARCH_HOST,
+        "Content-Type": "application/json",
+    }
     params = {
         "query": query,
         "num_pages": str(num_pages),
@@ -110,20 +141,27 @@ def search_jobs(query: str, num_pages: int = 1, date_posted: str = "all", countr
             print(f"[JSearch] Unexpected status {resp.status_code}: {resp.text[:300]}")
             return None
 
-        payload = resp.json() or {}
-        data_block = payload.get("data") or {}
-        raw_jobs = data_block.get("jobs", []) or []
-        next_cursor = data_block.get("cursor")
-        print(f"[JSearch] {len(raw_jobs)} jobs returned | cursor present: {next_cursor is not None}")
+        payload = resp.json()
+        raw_jobs, next_cursor = _extract_raw_jobs(payload)
+        print(
+            f"[JSearch] {len(raw_jobs)} raw jobs returned "
+            f"| cursor present: {next_cursor is not None}"
+        )
 
         normalized = []
+        skipped = 0
         for job in raw_jobs:
+            if not isinstance(job, dict):
+                skipped += 1
+                continue
+
             url = job.get("job_apply_link") or job.get("job_google_link") or ""
             title = (job.get("job_title") or "").strip()
             company = (job.get("employer_name") or "").strip()
             description = (job.get("job_description") or "").strip()
 
             if not url or not title or not company:
+                skipped += 1
                 continue
 
             platform = detect_platform_from_publisher(job.get("job_publisher", ""))
@@ -143,8 +181,9 @@ def search_jobs(query: str, num_pages: int = 1, date_posted: str = "all", countr
                 "auto_apply": platform in AUTO_APPLY_PLATFORMS,
             })
 
+        print(f"[JSearch] {len(normalized)} normalized jobs | skipped {skipped} incomplete records.")
         return normalized
 
     except Exception as e:
-        print(f"[JSearch] Request failed: {e}")
+        print(f"[JSearch] Request/response failed: {e}")
         return None
