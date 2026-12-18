@@ -28,6 +28,13 @@ export function renderJobCards(payload) {
   const platformCounts = payload.platform_counts || {};
   loadedJobs = jobs;
 
+  if (!jobs.length) {
+    const emptyMessage = escapeHtml(
+      payload.message || "No matching jobs are available right now. Please try again after the daily scan."
+    );
+    return `<div class="job-empty-state" role="status">${emptyMessage}</div>`;
+  }
+
   const countsLine = Object.entries(platformCounts)
     .map(([plat, count]) => `${escapeHtml(plat)}: ${Number(count)}`)
     .join(' &nbsp;|&nbsp; ');
