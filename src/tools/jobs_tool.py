@@ -126,9 +126,18 @@ class JobSearchTool(BaseTool):
                 )
 
                 if not pool_matches:
+                    # Return a structured empty state so the frontend can show
+                    # an honest no-results message instead of asking the LLM
+                    # to summarize an unsuccessful search.
                     return ToolResult(
-                        success=False,
-                        message="No new matches are available right now — the international scanner refreshes the pool daily.",
+                        success=True,
+                        message="No matching jobs are available right now. The daily job scanner may not have populated the pool yet.",
+                        data={
+                            "jobs": [],
+                            "platform_counts": {},
+                            "message": "No matching jobs are available right now. The daily job scanner may not have populated the pool yet.",
+                        },
+                        prefix="JOBS_DATA",
                     )
 
                 jobs = []
