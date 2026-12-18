@@ -41,6 +41,10 @@ jobs:
             src/tools/free_job_sources.py \
             src/tools/resume_builder.py \
             src/tools/registry.py
+      - name: Test free job source parsing and normalization
+        run: |
+          pip install pytest requests
+          PYTHONPATH=. pytest -q tests/test_jsearch_client.py
       - name: Validate master resume and PDF generation
         run: |
           pip install reportlab
