@@ -171,9 +171,10 @@ def run_scan():
 
                 location = job.get("location") or market_name
                 remote_label = "Yes" if job.get("is_remote") else "Not specified"
+                source_market = job.get("source_market") or market_name
                 stored_description = (
                     description
-                    + f"\n\n[Job Location: {location}; Remote: {remote_label}; Search Market: {market_name}]"
+                    + f"\n\n[Job Location: {location}; Remote: {remote_label}; Search Market: {source_market}]"
                 )
 
                 db.add(DailyJobMatch(
