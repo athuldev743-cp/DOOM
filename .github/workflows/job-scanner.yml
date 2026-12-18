@@ -1,7 +1,7 @@
 name: Job Scanner
 on:
   schedule:
-    - cron: "0 1 * * *"    # Daily 6:30 AM IST; five rotating market calls stay within the monthly API budget
+    - cron: "0 1 * * *"    # Daily 6:30 AM IST; keyless feeds are fetched once per run
   workflow_dispatch: {}
 
 jobs:
@@ -23,5 +23,4 @@ jobs:
           PYTHONPATH: .
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
         run: python -m src.scripts.scan_jobs
