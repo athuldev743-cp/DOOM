@@ -9,7 +9,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from src.memory.database import SessionLocal, SeenUrl, DailyJobMatch, JobApplication, init_db
 from src.memory.profile import ProfileManager
 from src.tools.jobs_tool import _load_applied_keys, _is_already_applied, _parse_job_metadata
-from src.tools.jsearch_client import search_jobs, build_combined_query
+from src.tools.free_job_sources import fetch_jobs_by_market
 from src.tools.job_scoring import score_job
 
 MAX_POOL_SIZE = 50  # keep the rolling pool capped — trim lowest-scored when exceeded
@@ -147,15 +147,12 @@ def run_scan():
     new_count = 0
 
     try:
-        query = build_combined_query()
         now = datetime.utcnow()
-        # Five market requests per day keeps a 200-call monthly quota safe;
-        # rotate through all six markets so each is refreshed regularly.
-        offset = datetime.utcnow().date().toordinal() % len(TARGET_MARKETS)
-        markets_today = [TARGET_MARKETS[(offset + index) % len(TARGET_MARKETS)] for index in range(5)]
-        for country_code, market_name in markets_today:
-            live_jobs = search_jobs(query, num_pages=1, date_posted="week", country=country_code) or []
-            print(f"[Scan] {market_name}: JSearch returned {len(live_jobs)} jobs.")
+        # Each public provider is fetched once per run; there is no API key or paid quota.
+        jobs_by_market = fetch_jobs_by_market(TARGET_MARKETS)
+        for country_code, market_name in TARGET_MARKETS:
+            live_jobs = jobs_by_market.get(country_code, [])
+            print(f"[Scan] {market_name}: {len(live_jobs)} free-source jobs returned.")
             for job in live_jobs:
                 url = job["url"]
                 if not url or url in existing_urls:
@@ -174,9 +171,10 @@ def run_scan():
 
                 location = job.get("location") or market_name
                 remote_label = "Yes" if job.get("is_remote") else "Not specified"
+                source_market = job.get("source_market") or market_name
                 stored_description = (
                     description
-                    + f"\n\n[Job Location: {location}; Remote: {remote_label}; Search Market: {market_name}]"
+                    + f"\n\n[Job Location: {location}; Remote: {remote_label}; Search Market: {source_market}]"
                 )
 
                 db.add(DailyJobMatch(

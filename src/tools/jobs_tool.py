@@ -86,6 +86,8 @@ JOB_PLATFORMS = {
     "glassdoor": {"domain": "glassdoor.com", "auto_apply": False},
     "ziprecruiter": {"domain": "ziprecruiter.com", "auto_apply": False},
     "monster": {"domain": "monster.com", "auto_apply": False},
+    "arbeitnow": {"domain": "arbeitnow.com", "auto_apply": False},
+    "remotive": {"domain": "remotive.com", "auto_apply": False},
     "web": {"domain": "", "auto_apply": False},
 }
 
