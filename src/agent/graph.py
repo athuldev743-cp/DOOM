@@ -228,7 +228,7 @@ def _extract_job_search_query(user_text: str) -> Optional[str]:
         return None
 
     query = re.sub(
-        r"\b(?:please|find|show|get|search|list|me|my|for|the|some|current|available|matching|"
+        r"\b(?:please|find|show|get|search|list|me|my|for|in|the|some|current|available|matching|"
         r"jobs?|job|listings?|openings?|positions?)\b",
         " ",
         lowered,
