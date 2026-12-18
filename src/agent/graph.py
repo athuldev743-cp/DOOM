@@ -33,6 +33,7 @@ validation that was introduced during the Pydantic migration.
 """
 
 import asyncio
+import re
 from typing import Optional
 
 from langgraph.graph import StateGraph, START, END
@@ -206,6 +207,35 @@ def _llm_messages(
 # NODES
 # ---------------------------------------------------------------------------
 
+def _extract_job_search_query(user_text: str) -> Optional[str]:
+    """Return a keyword query for explicit job-listing requests, else None."""
+    text = (user_text or "").strip()
+    if not text:
+        return None
+
+    lowered = text.lower()
+    if re.search(r"\b(?:how|why|where|what)\b", lowered) and re.search(
+        r"\b(?:learn|explain|find|search|apply)\b", lowered
+    ):
+        return None
+
+    is_job_request = bool(
+        re.search(r"\b(?:find|show|search|list|get)\b.*\bjobs?\b", lowered)
+        or re.search(r"\bjobs?\s+(?:for me|matching|available|near me)\b", lowered)
+        or re.fullmatch(r"\s*jobs?\s*", lowered)
+    )
+    if not is_job_request:
+        return None
+
+    query = re.sub(
+        r"\b(?:please|find|show|get|search|list|me|my|for|the|some|current|available|matching|"
+        r"jobs?|job|listings?|openings?|positions?)\b",
+        " ",
+        lowered,
+    )
+    return re.sub(r"\s+", " ", query).strip(" ,.!?;:")
+
+
 async def decide_node(state: AgentState) -> dict:
     """
     Ask the LLM what to do.
@@ -214,6 +244,27 @@ async def decide_node(state: AgentState) -> dict:
       - answer normally
       - emit TOOL:/ARGS:
     """
+
+    # Explicit job-listing requests must not depend on probabilistic LLM
+    # tool selection. Evaluations can disable all tool execution explicitly.
+    latest_user_message = next(
+        (str(message.get("content", "")) for message in reversed(state.messages)
+         if message.get("role") == "user"),
+        "",
+    )
+    job_query = (
+        None
+        if state.tool_context.get("evaluation_disable_tools") == "true"
+        else _extract_job_search_query(latest_user_message)
+    )
+    if job_query is not None:
+        print(f"[Graph] deterministic job_search route query={job_query!r}")
+        return {
+            "tool_name": "job_search",
+            "tool_args_raw": job_query,
+            "validated_args": None,
+            "validation_error": None,
+        }
 
     llm_messages = _llm_messages(state.messages)
 
